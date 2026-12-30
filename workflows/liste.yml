@@ -1,1 +1,29 @@
-
+name: Liste
+on:
+  workflow_dispatch:
+  push:
+    paths: ['temalar/**', 'kapaklar/**']
+permissions:
+  contents: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'EOF'
+          import json, os, glob
+          from urllib.parse import quote
+          B = 'https://raw.githubusercontent.com/MaGnezyum4ever/MgStore/main/'
+          L = []
+          for p in sorted(glob.glob('temalar/*.pkg')):
+              ad = os.path.basename(p)[:-4]
+              k = next((f'kapaklar/{ad}.{u}' for u in ('png','jpg') if os.path.exists(f'kapaklar/{ad}.{u}')), '')
+              L.append({'ad': ad.replace('_', ' '), 'yapimci': 'Mg',
+                        'onizleme': B + quote(k) if k else '', 'pkg': B + quote(p)})
+          json.dump(L, open('temalar.json', 'w'), ensure_ascii=False, indent=1)
+          EOF
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add temalar.json
+          git diff --cached --quiet || (git commit -m liste && git push)
